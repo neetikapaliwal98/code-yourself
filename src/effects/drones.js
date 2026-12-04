@@ -20,7 +20,7 @@ export function createDrones(grid, { width, height, palette = "photo", seed = 7 
 
   // Keep the brighter cells: those are the "lit drones" that draw the face.
   const drones = grid.cells
-    .filter((c) => c.brightness > 0.18)
+    .filter((c) => !c.isBackground && c.brightness > 0.08)
     .map((c) => {
       const color = pal ? paletteColor(pal, c.brightness) : [c.r, c.g, c.b];
       return {

@@ -41,13 +41,57 @@ export function sampleGrid(source, width, height, cols) {
   ctx.drawImage(source, (cols - dw) / 2, (rows - dh) / 2, dw, dh);
 
   const { data } = ctx.getImageData(0, 0, cols, rows);
+
+  // Guess the background colour from the two top corners (selfies usually have
+  // wall or sky there), so effects can skip it and keep only you.
+  const px = (x, y) => {
+    const i = (y * cols + x) * 4;
+    return [data[i], data[i + 1], data[i + 2]];
+  };
+  const corners = [];
+  const k = Math.max(2, Math.floor(cols * 0.08));
+  for (let y = 0; y < k; y++) for (let x = 0; x < k; x++) corners.push(px(x, y), px(cols - 1 - x, y));
+  const bg = [0, 1, 2].map((ch) => corners.reduce((s, c) => s + c[ch], 0) / corners.length);
+
+  // Flood-fill from the edges through background-coloured cells. Only cells
+  // connected to the edge count as background, so bright spots on your face stay.
+  const likeBg = (x, y) => {
+    const [r, g, b] = px(x, y);
+    return Math.hypot(r - bg[0], g - bg[1], b - bg[2]) < 48;
+  };
+  const isBg = new Uint8Array(cols * rows);
+  const stack = [];
+  for (let x = 0; x < cols; x++) stack.push([x, 0]);
+  for (let y = 0; y < rows; y++) stack.push([0, y], [cols - 1, y]);
+  while (stack.length) {
+    const [x, y] = stack.pop();
+    if (x < 0 || y < 0 || x >= cols || y >= rows) continue;
+    const i = y * cols + x;
+    if (isBg[i] || !likeBg(x, y)) continue;
+    isBg[i] = 1;
+    stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+  }
+
+  // Auto-contrast: stretch the subject's brightness range to 0–1 so dark
+  // selfies still look bright as glowing drones or text.
+  const lum = (r, g, b) => (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  let lo = 1, hi = 0;
+  for (let i = 0; i < cols * rows; i++) {
+    if (isBg[i]) continue;
+    const l = lum(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]);
+    lo = Math.min(lo, l);
+    hi = Math.max(hi, l);
+  }
+  const range = Math.max(hi - lo, 0.05);
+  const gain = 0.95 / Math.max(hi, 0.05);
+
   const cells = [];
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++) {
-      const i = (y * cols + x) * 4;
-      const r = data[i], g = data[i + 1], b = data[i + 2];
-      const brightness = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-      cells.push({ x, y, r, g, b, brightness });
+      const [r0, g0, b0] = px(x, y);
+      const r = Math.min(255, r0 * gain), g = Math.min(255, g0 * gain), b = Math.min(255, b0 * gain);
+      const brightness = Math.min(1, Math.max(0, (lum(r0, g0, b0) - lo) / range));
+      cells.push({ x, y, r, g, b, brightness, isBackground: !!isBg[y * cols + x] });
     }
   }
   return { cols, rows, cell, cells };

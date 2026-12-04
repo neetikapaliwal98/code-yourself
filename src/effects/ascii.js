@@ -8,7 +8,7 @@ const GLYPHS = "01<>/{}[]=+*#";
 
 export function createAscii(grid, { width, height, palette = "photo" }) {
   const pal = PALETTES[palette];
-  const font = `${Math.floor(grid.cell * 1.15)}px "JetBrains Mono", Menlo, monospace`;
+  const font = `bold ${Math.floor(grid.cell * 1.15)}px "JetBrains Mono", Menlo, monospace`;
   const typeSpeed = grid.rows / 3.2; // rows revealed per second
 
   return function draw(ctx, t) {
@@ -21,17 +21,17 @@ export function createAscii(grid, { width, height, palette = "photo" }) {
     const revealed = t * typeSpeed;
 
     for (const c of grid.cells) {
-      if (c.y > revealed) continue;
-      const level = Math.min(RAMP.length - 1, Math.floor(c.brightness * RAMP.length));
+      if (c.y > revealed || c.isBackground) continue;
+      const level = Math.min(RAMP.length - 1, 1 + Math.floor(c.brightness * (RAMP.length - 1)));
       let ch = RAMP[level];
-      if (ch === " ") continue;
 
       // The newest line flickers through random code glyphs before it settles.
       const age = revealed - c.y;
       if (age < 1.2) ch = GLYPHS[(c.x * 7 + Math.floor(t * 30)) % GLYPHS.length];
 
       const [r, g, b] = pal ? paletteColor(pal, c.brightness) : [c.r, c.g, c.b];
-      const boost = age < 1.2 ? 1.4 : 1;
+      // Lift dark tones so the face reads on a black background.
+      const boost = age < 1.2 ? 1.5 : 1.15;
       ctx.fillStyle = `rgb(${Math.min(255, r * boost)},${Math.min(255, g * boost)},${Math.min(255, b * boost)})`;
       ctx.fillText(ch, (c.x + 0.5) * grid.cell, (c.y + 0.5) * grid.cell);
     }
