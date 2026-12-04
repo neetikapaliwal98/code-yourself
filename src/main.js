@@ -1,10 +1,12 @@
 import { sampleGrid } from "./sampler.js";
 import { createDrones, DRONES_GRID } from "./effects/drones.js";
 import { createAscii, ASCII_GRID } from "./effects/ascii.js";
+import { createDroneShow, SHOW_GRID, SHOW_DURATION } from "./effects/droneshow.js";
 
 const EFFECTS = {
-  drones: { create: createDrones, grid: DRONES_GRID, detail: 150 },
-  ascii: { create: createAscii, grid: ASCII_GRID, detail: 120 },
+  show: { create: createDroneShow, grid: SHOW_GRID, detail: 120, seconds: SHOW_DURATION },
+  drones: { create: createDrones, grid: DRONES_GRID, detail: 150, seconds: 8 },
+  ascii: { create: createAscii, grid: ASCII_GRID, detail: 120, seconds: 7 },
 };
 
 const canvas = document.getElementById("canvas");
@@ -21,6 +23,7 @@ const ui = {
   replay: document.getElementById("replay"),
   record: document.getElementById("record"),
   status: document.getElementById("status"),
+  name: document.getElementById("name"),
 };
 
 let source = null; // image or video element
@@ -31,7 +34,7 @@ function build() {
   if (!source) return;
   const effect = EFFECTS[ui.mode.value];
   const grid = sampleGrid(source, width, height, Number(ui.detail.value), effect.grid);
-  draw = effect.create(grid, { width, height, palette: ui.palette.value });
+  draw = effect.create(grid, { width, height, palette: ui.palette.value, name: ui.name.value.trim() });
   startTime = performance.now();
 }
 
@@ -92,7 +95,7 @@ ui.mode.addEventListener("change", () => {
   ui.detailOut.textContent = ui.detail.value;
   build();
 });
-for (const el of [ui.detail, ui.palette]) el.addEventListener("change", build);
+for (const el of [ui.detail, ui.palette, ui.name]) el.addEventListener("change", build);
 ui.replay.addEventListener("click", build);
 
 // Record the canvas as a vertical video, ready for Reels.
@@ -113,7 +116,7 @@ ui.record.addEventListener("click", () => {
   };
   recorder.start();
   ui.status.textContent = "Recording…";
-  setTimeout(() => recorder.stop(), 8000);
+  setTimeout(() => recorder.stop(), EFFECTS[ui.mode.value].seconds * 1000);
 });
 
 // Lets scripts render exact frames, e.g. for automated exports.
@@ -126,6 +129,7 @@ window.codeYourself = {
   set: (opts) => {
     if (opts.mode) { ui.mode.value = opts.mode; ui.detail.value = EFFECTS[opts.mode].detail; }
     if (opts.palette) ui.palette.value = opts.palette;
+    if (opts.name !== undefined) ui.name.value = opts.name;
     if (opts.detail) ui.detail.value = opts.detail;
     build();
   },

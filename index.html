@@ -21,20 +21,27 @@
         <label class="field">
           <span>Effect</span>
           <select id="mode">
-            <option value="drones">Drone show (particles)</option>
+            <option value="show">Drone show over the city (full sequence)</option>
+            <option value="drones">Particle portrait</option>
             <option value="ascii">ASCII portrait</option>
           </select>
         </label>
 
         <label class="field">
-          <span>Detail <output id="detailOut">150</output></span>
-          <input id="detail" type="range" min="40" max="240" value="150" />
+          <span>Detail <output id="detailOut">120</output></span>
+          <input id="detail" type="range" min="40" max="240" value="120" />
+        </label>
+
+        <label class="field">
+          <span>Your name (drawn in drones)</span>
+          <input id="name" type="text" value="NIKKI" maxlength="14" />
         </label>
 
         <label class="field">
           <span>Colour</span>
           <select id="palette">
-            <option value="photo">From photo</option>
+            <option value="photo">LED white (photo for particles/ASCII)</option>
+            <option value="photo-color">Photo colours</option>
             <option value="neon">Neon purple</option>
             <option value="matrix">Matrix green</option>
             <option value="gold">Warm gold</option>
@@ -43,7 +50,7 @@
 
         <div class="row">
           <button id="replay">Replay</button>
-          <button id="record" class="accent">Record 8s</button>
+          <button id="record" class="accent">Record video</button>
         </div>
         <p id="status" class="status"></p>
       </aside>
