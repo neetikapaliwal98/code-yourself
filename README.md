@@ -20,7 +20,11 @@ npm install
 npm run dev
 ```
 
-Open the URL Vite prints (usually http://localhost:5173), upload a selfie and hit **Record video** to download a vertical 1080×1920 video.
+Open the URL Vite prints (usually http://localhost:5173) and upload a selfie.
+
+- **Format**: *Full screen 16:9* fills your laptop screen (perfect for filming the screen with your phone), *Phone 9:16* is a vertical reel.
+- Press **F** (or the *Full screen* button) to go edge-to-edge; the show restarts from the first frame. Press **R** to replay.
+- **Record video** downloads the animation as a video file.
 
 ### Best results: use a cut-out photo
 

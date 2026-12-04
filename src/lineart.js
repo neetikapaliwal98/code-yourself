@@ -89,9 +89,15 @@ export function analyzePortrait(source, box, { detail = 1 } = {}) {
     }
     return out;
   };
-  const B = boxBlur(T, Math.round(10 * detail));
+  // Mask-normalised blur: background doesn't count as "dark", otherwise the
+  // whole outline of the hair would light up.
+  const r = Math.round(10 * detail);
+  const BT = boxBlur(T, r);
+  const BM = boxBlur(Float32Array.from(mask), r);
+  const B = new Float32Array(n);
+  for (let i = 0; i < n; i++) B[i] = BM[i] > 0.01 ? BT[i] / BM[i] : 0;
   const local = new Float32Array(n);
-  for (let i = 0; i < n; i++) local[i] = mask[i] ? Math.min(1, Math.max(0, 0.5 + (T[i] - B[i]) * 2.4 + (T[i] - 0.5) * 0.6)) : 0;
+  for (let i = 0; i < n; i++) local[i] = mask[i] ? Math.min(1, Math.max(0, 0.5 + (T[i] - B[i]) * 1.7 + (T[i] - 0.5) * 0.7)) : 0;
 
   // Sobel gradients
   const mag = new Float32Array(n);
@@ -172,8 +178,9 @@ export function portraitPoints(source, box, { spacing = 9, fillSpacing = 9, deta
     return h - Math.floor(h);
   };
   // Fade out towards the bottom so the portrait ends softly (head + shoulders)
-  const fadeFrom = H * 0.55;
-  const faded = (x, y) => y > fadeFrom && hash(y, x) < (y - fadeFrom) / (H - fadeFrom);
+  // (a smooth dim-out, not random holes, so the neck never looks speckled)
+  const fadeFrom = H * 0.8;
+  const fadeAt = (y) => (y > fadeFrom ? Math.max(0, 1 - (y - fadeFrom) / ((H - fadeFrom) * 0.7)) : 1);
 
   const pts = [];
   const push = (x, y, kind, tone) => {
@@ -196,9 +203,10 @@ export function portraitPoints(source, box, { spacing = 9, fillSpacing = 9, deta
   order.sort((a, b) => thin[b] - thin[a]);
   for (const i of order) {
     const x = i % W, y = (i / W) | 0;
-    if (faded(x, y) || !free(x, y)) continue;
+    const f = fadeAt(y);
+    if (f < 0.3 || !free(x, y)) continue;
     take(x, y);
-    push(x, y, "line", 1);
+    push(x, y, "line", f);
   }
 
   // Soft shading: staggered grid, only on lit areas, gentler than the lines
@@ -210,10 +218,11 @@ export function portraitPoints(source, box, { spacing = 9, fillSpacing = 9, deta
       if (yi >= H || xi >= W || !mask[i]) continue;
       const t = local[i];
       // Soft threshold: mid-tones fade in gradually, shadows stay dark
-      const keep = Math.min(1, Math.max(0, (t - 0.4) / 0.2));
-      if (keep < hash(xi, yi)) continue;
-      if (faded(xi, yi) || !free(xi, yi)) continue;
-      push(xi, yi, "fill", t);
+      // Crisp threshold (no random speckles): dim areas simply get smaller dots
+      const keep = Math.min(1, Math.max(0, (t - 0.38) / 0.22));
+      const f = fadeAt(yi);
+      if (keep * f < 0.3 || !free(xi, yi)) continue;
+      push(xi, yi, "fill", t * (0.55 + 0.45 * keep) * f);
     }
   }
   return pts;

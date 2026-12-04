@@ -65,9 +65,8 @@ button.ghost { background: transparent; }
 }
 
 canvas {
-  height: calc(100vh - 48px);
   max-width: 100%;
-  aspect-ratio: 9 / 16;
+  max-height: calc(100vh - 48px);
   border-radius: 14px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
   background: #000;
@@ -76,4 +75,14 @@ canvas {
 @media (max-width: 800px) {
   .app { grid-template-columns: 1fr; }
   canvas { height: auto; width: 100%; }
+}
+
+/* Full screen: edge to edge, no rounded corners */
+canvas:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  max-height: none;
+  object-fit: contain;
+  border-radius: 0;
+  box-shadow: none;
 }

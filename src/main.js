@@ -13,7 +13,7 @@ const EFFECTS = {
 
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
-const { width, height } = canvas;
+let { width, height } = canvas;
 
 const ui = {
   file: document.getElementById("file"),
@@ -26,7 +26,30 @@ const ui = {
   record: document.getElementById("record"),
   status: document.getElementById("status"),
   name: document.getElementById("name"),
+  format: document.getElementById("format"),
+  fullscreen: document.getElementById("fullscreen"),
 };
+
+// 16:9 fills a laptop screen (great for filming your screen), 9:16 is a phone reel.
+function applyFormat() {
+  const [w, h] = ui.format.value.split("x").map(Number);
+  canvas.width = width = w;
+  canvas.height = height = h;
+  build();
+}
+ui.format.addEventListener("change", applyFormat);
+
+// Full screen: the show restarts so you can film it from the very first frame.
+async function goFullscreen() {
+  await canvas.requestFullscreen?.();
+  build();
+}
+ui.fullscreen.addEventListener("click", goFullscreen);
+window.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT") return;
+  if (e.key === "f") goFullscreen();
+  if (e.key === "r" || e.key === " ") build();
+});
 
 let source = null; // image or video element
 let draw = null;
@@ -35,7 +58,9 @@ let startTime = performance.now();
 function build() {
   if (!source) return;
   const effect = EFFECTS[ui.mode.value];
-  const grid = sampleGrid(source, width, height, Number(ui.detail.value), effect.grid);
+  // Detail is "columns per 1080px", so 16:9 full screen gets proportionally more
+  const cols = Math.round(Number(ui.detail.value) * (width / 1080));
+  const grid = sampleGrid(source, width, height, cols, effect.grid);
   draw = effect.create(grid, { width, height, palette: ui.palette.value, name: ui.name.value.trim(), source });
   startTime = performance.now();
 }
@@ -130,6 +155,7 @@ window.codeYourself = {
   }),
   set: (opts) => {
     if (opts.mode) { ui.mode.value = opts.mode; ui.detail.value = EFFECTS[opts.mode].detail; }
+    if (opts.format) { ui.format.value = opts.format; const [w, h] = opts.format.split("x").map(Number); canvas.width = width = w; canvas.height = height = h; }
     if (opts.palette) ui.palette.value = opts.palette;
     if (opts.name !== undefined) ui.name.value = opts.name;
     if (opts.detail) ui.detail.value = opts.detail;

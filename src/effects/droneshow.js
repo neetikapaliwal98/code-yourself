@@ -49,20 +49,35 @@ function textPoints(text, cx, cy, maxWidth, step, font = "900 {s}px Arial Black,
 export function createDroneShow(grid, { width, height, palette = "photo", name = "", source, seed = 21 }) {
   const rand = rng(seed);
   const pal = PALETTES[palette];
-  const horizon = height * 0.83;
+  // Works in both shapes: 16:9 (full screen on a laptop) and 9:16 (phone)
+  const land = width > height;
+  const horizon = height * (land ? 0.87 : 0.83);
 
   // ---------- Targets ----------
-  const box = { x: width * 0.07, y: height * 0.035, w: width * 0.86, h: height * 0.6 };
-  const portrait = portraitPoints(source, box, { spacing: 9, fillSpacing: 9 });
+  const srcAspect = (source.naturalWidth || source.width) / (source.naturalHeight || source.height);
+  let box;
+  if (land) {
+    // Portrait on the left, your name on the right
+    const h = height * 0.8;
+    const w = Math.min(width * 0.5, h * srcAspect);
+    box = { x: width * 0.32 - w / 2, y: height * 0.04, w, h };
+  } else {
+    box = { x: width * 0.07, y: height * 0.035, w: width * 0.86, h: height * 0.6 };
+  }
+  const portrait = portraitPoints(source, box, { spacing: land ? 7 : 8, fillSpacing: land ? 6.5 : 7.5 });
   const faceCx = box.x + box.w / 2;
   const faceCy = box.y + box.h * 0.3;
 
   const nameTxt = (name || "").toUpperCase();
-  const namePts = nameTxt ? textPoints(nameTxt, width / 2, height * 0.705, width * 0.6, 9) : [];
+  const namePts = nameTxt
+    ? land
+      ? textPoints(nameTxt, width * 0.78, height * 0.42, width * 0.34, 8)
+      : textPoints(nameTxt, width / 2, height * 0.705, width * 0.6, 9)
+    : [];
   const nameMinX = namePts.reduce((m, p) => Math.min(m, p[0]), Infinity);
   const nameMaxX = namePts.reduce((m, p) => Math.max(m, p[0]), -Infinity);
 
-  const codePts = textPoints("</>", width / 2, height * 0.36, width * 0.8, 7, "700 {s}px Menlo, Consolas, monospace");
+  const codePts = textPoints("</>", width / 2, height * (land ? 0.42 : 0.36), land ? width * 0.45 : width * 0.8, 7, "700 {s}px Menlo, Consolas, monospace");
 
   const ledColor = (tone, kind) => {
     if (pal) return paletteColor(pal, tone);
@@ -72,14 +87,16 @@ export function createDroneShow(grid, { width, height, palette = "photo", name =
 
   const drones = [];
   for (const p of portrait) {
-    const col = palette === "photo-color" ? [p.r, p.g, p.b] : ledColor(p.tone, p.kind);
+    // LED white with a soft hint of your real colours (lips, bindi, earrings)
+    const led = ledColor(p.tone, p.kind);
+    const col = palette === "photo-color" ? [p.r, p.g, p.b] : pal ? led : led.map((v, k) => v * 0.72 + [p.r, p.g, p.b][k] * 0.28 + 20);
     const dist = Math.hypot(p.x - faceCx, p.y - faceCy) / height;
     drones.push({
       tx: p.x, ty: p.y,
       // Shading drones: brighter skin = bigger, brighter LED. The size contrast
       // is what draws eyes, brows and the smile.
-      size: p.kind === "line" ? 2.6 : 1.1 + Math.pow(p.tone, 1.6) * 2.6,
-      alpha: p.kind === "line" ? 0.95 : 0.2 + 0.8 * Math.pow(p.tone, 1.4),
+      size: p.kind === "line" ? 1.4 + 0.5 * p.tone : 0.8 + Math.pow(p.tone, 1.6) * 1.9,
+      alpha: p.kind === "line" ? 0.95 * p.tone : 0.2 + 0.8 * Math.pow(p.tone, 1.4),
       color: col,
       // Ripple: drones near the face land first, the rest spread outwards
       arrive: 6.3 + dist * 3.2 + rand() * 0.35,
@@ -121,8 +138,8 @@ export function createDroneShow(grid, { width, height, palette = "photo", name =
     return pts;
   };
   const mountains = [
-    { pts: ridge(horizon - 10, 150, 60, 3), color: "#0c0f22" },
-    { pts: ridge(horizon + 2, 80, 40, 9), color: "#06070f" },
+    { pts: ridge(horizon - 10, land ? 110 : 150, 60, 3), color: "#0c0f22" },
+    { pts: ridge(horizon + 2, land ? 55 : 80, 40, 9), color: "#06070f" },
   ];
   const shooting = [
     { t: 10.4, x: width * 0.85, y: height * 0.08 },
@@ -136,10 +153,10 @@ export function createDroneShow(grid, { width, height, palette = "photo", name =
   const bctx = bloom.getContext("2d");
 
   function helixPos(d, t) {
-    const top = height * 0.12, bottom = horizon - 60;
+    const top = height * (land ? 0.06 : 0.12), bottom = horizon - 60;
     const y = bottom - d.u * (bottom - top);
     const a = d.u * Math.PI * 6 + t * 2.2 + d.strand * Math.PI;
-    const r = width * 0.2 * (0.55 + 0.45 * d.u);
+    const r = Math.min(width, height) * (land ? 0.32 : 0.2) * (0.55 + 0.45 * d.u);
     return [width / 2 + Math.sin(a) * r, y, Math.cos(a)];
   }
 
@@ -262,7 +279,7 @@ export function createDroneShow(grid, { width, height, palette = "photo", name =
     bctx.filter = "blur(3px)";
     bctx.drawImage(ctx.canvas, 0, 0, width, horizon, 0, 0, bloom.width, (bloom.height * horizon) / height);
     bctx.filter = "none";
-    ctx.globalAlpha = 0.85;
+    ctx.globalAlpha = 0.6;
     ctx.drawImage(bloom, 0, 0, bloom.width, (bloom.height * horizon) / height, 0, 0, width, horizon);
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = "source-over";

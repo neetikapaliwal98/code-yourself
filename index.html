@@ -19,6 +19,14 @@
         <button id="webcam" class="ghost">Use webcam</button>
 
         <label class="field">
+          <span>Format</span>
+          <select id="format">
+            <option value="1920x1080">Full screen 16:9 (laptop)</option>
+            <option value="1080x1920">Phone 9:16 (reel)</option>
+          </select>
+        </label>
+
+        <label class="field">
           <span>Effect</span>
           <select id="mode">
             <option value="lights">Christmas lights curtain</option>
@@ -51,13 +59,15 @@
 
         <div class="row">
           <button id="replay">Replay</button>
+          <button id="fullscreen">Full screen</button>
           <button id="record" class="accent">Record video</button>
         </div>
         <p id="status" class="status"></p>
+        <p class="tagline">Tip: press <b>F</b> for full screen (the show restarts), <b>R</b> to replay.</p>
       </aside>
 
       <section class="stage">
-        <canvas id="canvas" width="1080" height="1920"></canvas>
+        <canvas id="canvas" width="1920" height="1080"></canvas>
       </section>
     </main>
     <script type="module" src="/src/main.js"></script>
