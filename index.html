@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Code Yourself</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main class="app">
+      <aside class="panel">
+        <h1>code<span>yourself</span></h1>
+        <p class="tagline">Bored of normal selfies? Code yourself instead.</p>
+
+        <label class="field">
+          <span>Photo</span>
+          <input id="file" type="file" accept="image/*" />
+        </label>
+        <button id="webcam" class="ghost">Use webcam</button>
+
+        <label class="field">
+          <span>Effect</span>
+          <select id="mode">
+            <option value="drones">Drone show (particles)</option>
+            <option value="ascii">ASCII portrait</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Detail <output id="detailOut">90</output></span>
+          <input id="detail" type="range" min="40" max="160" value="90" />
+        </label>
+
+        <label class="field">
+          <span>Colour</span>
+          <select id="palette">
+            <option value="photo">From photo</option>
+            <option value="neon">Neon purple</option>
+            <option value="matrix">Matrix green</option>
+            <option value="gold">Warm gold</option>
+          </select>
+        </label>
+
+        <div class="row">
+          <button id="replay">Replay</button>
+          <button id="record" class="accent">Record 8s</button>
+        </div>
+        <p id="status" class="status"></p>
+      </aside>
+
+      <section class="stage">
+        <canvas id="canvas" width="1080" height="1920"></canvas>
+      </section>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

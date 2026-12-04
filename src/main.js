@@ -1,0 +1,125 @@
+import { sampleGrid } from "./sampler.js";
+import { createDrones } from "./effects/drones.js";
+import { createAscii } from "./effects/ascii.js";
+
+const EFFECTS = { drones: createDrones, ascii: createAscii };
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+const { width, height } = canvas;
+
+const ui = {
+  file: document.getElementById("file"),
+  webcam: document.getElementById("webcam"),
+  mode: document.getElementById("mode"),
+  detail: document.getElementById("detail"),
+  detailOut: document.getElementById("detailOut"),
+  palette: document.getElementById("palette"),
+  replay: document.getElementById("replay"),
+  record: document.getElementById("record"),
+  status: document.getElementById("status"),
+};
+
+let source = null; // image or video element
+let draw = null;
+let startTime = performance.now();
+
+function build() {
+  if (!source) return;
+  const grid = sampleGrid(source, width, height, Number(ui.detail.value));
+  draw = EFFECTS[ui.mode.value](grid, { width, height, palette: ui.palette.value });
+  startTime = performance.now();
+}
+
+function frame(now) {
+  if (draw) {
+    draw(ctx, (now - startTime) / 1000);
+  } else {
+    ctx.fillStyle = "#07060c";
+    ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = "#8d89a6";
+    ctx.font = "36px Menlo, monospace";
+    ctx.textAlign = "center";
+    ctx.fillText("upload a selfie to begin", width / 2, height / 2);
+  }
+  requestAnimationFrame(frame);
+}
+
+function loadImage(url) {
+  const img = new Image();
+  img.onload = () => {
+    source = img;
+    build();
+  };
+  img.src = url;
+}
+
+ui.file.addEventListener("change", () => {
+  const f = ui.file.files[0];
+  if (f) loadImage(URL.createObjectURL(f));
+});
+
+ui.webcam.addEventListener("click", async () => {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 720, height: 1280 } });
+    const video = document.createElement("video");
+    video.srcObject = stream;
+    video.muted = true;
+    await video.play();
+    // Freeze one frame so the effect has a stable target to assemble into.
+    const snap = document.createElement("canvas");
+    snap.width = video.videoWidth;
+    snap.height = video.videoHeight;
+    snap.getContext("2d").drawImage(video, 0, 0);
+    stream.getTracks().forEach((track) => track.stop());
+    source = snap;
+    build();
+  } catch (err) {
+    ui.status.textContent = "Webcam blocked: " + err.message;
+  }
+});
+
+ui.detail.addEventListener("input", () => {
+  ui.detailOut.textContent = ui.detail.value;
+});
+for (const el of [ui.mode, ui.detail, ui.palette]) el.addEventListener("change", build);
+ui.replay.addEventListener("click", build);
+
+// Record the canvas as a vertical video, ready for Reels.
+ui.record.addEventListener("click", () => {
+  if (!draw) return;
+  build();
+  const stream = canvas.captureStream(30);
+  const type = MediaRecorder.isTypeSupported("video/mp4") ? "video/mp4" : "video/webm";
+  const recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 12_000_000 });
+  const chunks = [];
+  recorder.ondataavailable = (e) => chunks.push(e.data);
+  recorder.onstop = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(chunks, { type }));
+    a.download = `code-yourself-${ui.mode.value}.${type.includes("mp4") ? "mp4" : "webm"}`;
+    a.click();
+    ui.status.textContent = "Saved ✓";
+  };
+  recorder.start();
+  ui.status.textContent = "Recording…";
+  setTimeout(() => recorder.stop(), 8000);
+});
+
+// Lets scripts render exact frames, e.g. for automated exports.
+window.codeYourself = {
+  load: (url) => new Promise((res) => {
+    const img = new Image();
+    img.onload = () => { source = img; build(); res(); };
+    img.src = url;
+  }),
+  set: (opts) => {
+    if (opts.mode) ui.mode.value = opts.mode;
+    if (opts.palette) ui.palette.value = opts.palette;
+    if (opts.detail) ui.detail.value = opts.detail;
+    build();
+  },
+  renderAt: (t) => draw && draw(ctx, t),
+};
+
+requestAnimationFrame(frame);
