@@ -2,11 +2,13 @@ import { sampleGrid } from "./sampler.js";
 import { createDrones, DRONES_GRID } from "./effects/drones.js";
 import { createAscii, ASCII_GRID } from "./effects/ascii.js";
 import { createDroneShow, SHOW_GRID, SHOW_DURATION } from "./effects/droneshow.js";
+import { createLights, LIGHTS_GRID, LIGHTS_DURATION } from "./effects/lights.js";
 
 const EFFECTS = {
+  lights: { create: createLights, grid: LIGHTS_GRID, detail: 60, seconds: LIGHTS_DURATION },
   show: { create: createDroneShow, grid: SHOW_GRID, detail: 120, seconds: SHOW_DURATION },
   drones: { create: createDrones, grid: DRONES_GRID, detail: 150, seconds: 8 },
-  ascii: { create: createAscii, grid: ASCII_GRID, detail: 120, seconds: 7 },
+  ascii: { create: createAscii, grid: ASCII_GRID, detail: 150, seconds: 7 },
 };
 
 const canvas = document.getElementById("canvas");
@@ -34,7 +36,7 @@ function build() {
   if (!source) return;
   const effect = EFFECTS[ui.mode.value];
   const grid = sampleGrid(source, width, height, Number(ui.detail.value), effect.grid);
-  draw = effect.create(grid, { width, height, palette: ui.palette.value, name: ui.name.value.trim() });
+  draw = effect.create(grid, { width, height, palette: ui.palette.value, name: ui.name.value.trim(), source });
   startTime = performance.now();
 }
 
