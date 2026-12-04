@@ -1,8 +1,11 @@
 import { sampleGrid } from "./sampler.js";
-import { createDrones } from "./effects/drones.js";
-import { createAscii } from "./effects/ascii.js";
+import { createDrones, DRONES_GRID } from "./effects/drones.js";
+import { createAscii, ASCII_GRID } from "./effects/ascii.js";
 
-const EFFECTS = { drones: createDrones, ascii: createAscii };
+const EFFECTS = {
+  drones: { create: createDrones, grid: DRONES_GRID, detail: 150 },
+  ascii: { create: createAscii, grid: ASCII_GRID, detail: 120 },
+};
 
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
@@ -26,8 +29,9 @@ let startTime = performance.now();
 
 function build() {
   if (!source) return;
-  const grid = sampleGrid(source, width, height, Number(ui.detail.value));
-  draw = EFFECTS[ui.mode.value](grid, { width, height, palette: ui.palette.value });
+  const effect = EFFECTS[ui.mode.value];
+  const grid = sampleGrid(source, width, height, Number(ui.detail.value), effect.grid);
+  draw = effect.create(grid, { width, height, palette: ui.palette.value });
   startTime = performance.now();
 }
 
@@ -82,7 +86,13 @@ ui.webcam.addEventListener("click", async () => {
 ui.detail.addEventListener("input", () => {
   ui.detailOut.textContent = ui.detail.value;
 });
-for (const el of [ui.mode, ui.detail, ui.palette]) el.addEventListener("change", build);
+// Each effect has its own sweet spot for detail
+ui.mode.addEventListener("change", () => {
+  ui.detail.value = EFFECTS[ui.mode.value].detail;
+  ui.detailOut.textContent = ui.detail.value;
+  build();
+});
+for (const el of [ui.detail, ui.palette]) el.addEventListener("change", build);
 ui.replay.addEventListener("click", build);
 
 // Record the canvas as a vertical video, ready for Reels.
@@ -114,7 +124,7 @@ window.codeYourself = {
     img.src = url;
   }),
   set: (opts) => {
-    if (opts.mode) ui.mode.value = opts.mode;
+    if (opts.mode) { ui.mode.value = opts.mode; ui.detail.value = EFFECTS[opts.mode].detail; }
     if (opts.palette) ui.palette.value = opts.palette;
     if (opts.detail) ui.detail.value = opts.detail;
     build();

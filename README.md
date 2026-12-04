@@ -22,8 +22,8 @@ Open the URL Vite prints (usually http://localhost:5173), upload a selfie and hi
 
 ## How it works
 
-1. **Sampling** (`src/sampler.js`): the photo is drawn onto a tiny off-screen canvas (e.g. 90 × 160 pixels). Each pixel becomes a cell with a colour and a brightness value.
-2. **Drone show** (`src/effects/drones.js`): every bright cell becomes a drone. Each drone starts at a random spot below the frame and eases (`easeOutCubic`) to its target cell, with a small delay so the face builds from top to bottom. Additive blending (`globalCompositeOperation = "lighter"`) gives the glow.
+1. **Sampling** (`src/sampler.js`): the photo is drawn onto a tiny off-screen canvas (e.g. 150 × 267 cells), resized in halving steps so it stays sharp. Then the background is removed with an edge flood-fill, the face is sharpened (unsharp mask) and auto-levelled. Each pixel becomes a cell with a colour and a brightness value.
+2. **Drone show** (`src/effects/drones.js`): every bright cell becomes a drone. Each drone starts at a random spot below the frame and eases (`easeOutCubic`) to its target cell, with a small delay so the face builds from top to bottom. Additive blending plus a blurred bloom pass gives the LED glow.
 3. **ASCII** (`src/effects/ascii.js`): brightness picks a character from a density ramp (` .,:;i1tfLCG08@`). New lines flicker through code glyphs before they settle, like the face is being typed.
 4. **Recording** (`src/main.js`): `canvas.captureStream()` plus `MediaRecorder` exports the animation as a video.
 
