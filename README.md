@@ -2,6 +2,8 @@
 
 > Bored of normal selfies? Code yourself instead.
 
+✨ **Try it live:** https://neetikapaliwal98.github.io/code-yourself/
+
 A tiny creative-coding project that turns a selfie (or your webcam) into:
 
 - **Christmas lights curtain** 🎄: a curtain of fairy lights drops down in a cosy dark room, switches on with a flicker, runs rainbow colour chases, then a warm wave sweeps out from your face and only the bulbs that draw your portrait stay lit. Your name twinkles below in coloured bulbs.
@@ -14,7 +16,7 @@ Everything runs in the browser with plain JavaScript and the Canvas API. No AI, 
 ## Run it locally
 
 ```bash
-git clone https://github.com/<your-username>/code-yourself.git
+git clone https://github.com/neetikapaliwal98/code-yourself.git
 cd code-yourself
 npm install
 npm run dev
